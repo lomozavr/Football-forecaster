@@ -1,0 +1,74 @@
+tournaments:
+  World_Cup_2026:
+    name: "FIFA World Cup 2026"
+    teams:
+      # ХОЗЯЕВА
+      - "United States"
+      - "Canada"
+      - "Mexico"
+      
+      # КОНМЕБОЛ (Южная Америка)
+      - "Argentina"
+      - "Brazil"
+      - "Uruguay"
+      - "Colombia"
+      - "Ecuador"
+      - "Paraguay"
+      
+      # УЕФА (Европа)
+      - "France"
+      - "Germany"
+      - "Spain"
+      - "England"
+      - "Portugal"
+      - "Netherlands"
+      - "Belgium"
+      - "Croatia"
+      - "Switzerland"
+      - "Austria"
+      - "Scotland"
+      - "Turkey"
+      - "Norway"
+      - "Czech Republic"       # <-- Добавлено
+      - "Bosnia & Herzegovina" # <-- Добавлено
+      - "Sweden"               # <-- Добавлено
+      
+      # АФК (Азия)
+      - "Japan"
+      - "Korea Republic"
+      - "IR Iran"
+      - "Saudi Arabia"
+      - "Australia"
+      - "Uzbekistan"
+      - "Jordan"
+      - "Iraq"
+      - "Qatar"                # <-- Добавлено
+      
+      # КАФ (Африка)
+      - "Morocco"
+      - "Senegal"
+      - "Algeria"
+      - "Egypt"
+      - "Ghana"
+      - "Tunisia"
+      - "DR Congo"
+      - "Cape Verde"
+      - "Côte d'Ivoire"
+      - "South Africa"        # <-- Добавлено
+      
+      # ОФК (Океания)
+      - "New Zealand"
+      
+      # КОНКАКАФ
+      - "Panama"
+      - "Curaçao"
+      - "Haiti"
+
+model_weights:
+  player_form: 0.45
+  market_value: 0.25
+  context: 0.30
+
+context_factors:
+  home_advantage: 0.15
+  knockout_pressure_multiplier: 1.2
