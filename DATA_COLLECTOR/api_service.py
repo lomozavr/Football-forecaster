@@ -2,11 +2,22 @@ import os
 import sqlite3
 import math
 import random
+import sys
 from datetime import datetime, timezone
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(PROJECT_ROOT, "DATA")
 DB_PATH = os.path.join(DATA_DIR, "players.db")
+
+if PROJECT_ROOT not in sys.path:
+    sys.path.append(PROJECT_ROOT)
+
+from MODEL.team_base import team_factor
+
+# Weight of the absolute national-team (Elo) anchor added on top of the
+# squad-derived power. Keeps clearly stronger nations ahead regardless of
+# which 15 players happen to be selected.
+TEAM_ANCHOR_WEIGHT = 18.0
 
 def _now_utc():
     return datetime.now(timezone.utc).isoformat()
@@ -60,7 +71,8 @@ def get_team_players(team_name):
     cursor.execute("""
         SELECT player_name, position, age, rating,
                attack_utility, defense_utility, match_utility,
-               COALESCE(league_strength, 0.7) AS league_strength
+               COALESCE(league_strength, 0.7) AS league_strength,
+               COALESCE(form_factor, 1.0) AS form_factor
         FROM player_profiles 
         WHERE team_name = ?
         ORDER BY rating DESC
@@ -75,24 +87,20 @@ class FootballDataService:
         players_a = get_team_players(team_a)[:15]
         players_b = get_team_players(team_b)[:15]
 
-        # Атака – без дополнительного умножения (уже учтено в attack_utility)
-        def simple_avg(players, key):
+        # league_strength is already baked into attack/defense utilities by
+        # MODEL.recompute_ratings, so we no longer re-multiply by it here.
+        # form_factor (recent-form multiplier, default 1.0) is applied to both
+        # attack and defense.
+        def avg_util(players, key):
             if not players:
                 return 50.0
-            return sum(p[key] for p in players) / len(players)
+            return sum(p[key] * p.get('form_factor', 1.0) for p in players) / len(players)
 
-        attack_a = simple_avg(players_a, 'attack_utility')
-        attack_b = simple_avg(players_b, 'attack_utility')
+        attack_a = avg_util(players_a, 'attack_utility')
+        attack_b = avg_util(players_b, 'attack_utility')
 
-        # Защита – взвешиваем на league_strength каждого игрока
-        def weighted_def_avg(players):
-            if not players:
-                return 50.0
-            total = sum(p['defense_utility'] * p.get('league_strength', 0.7) for p in players)
-            return total / len(players)
-
-        defense_a = weighted_def_avg(players_a)
-        defense_b = weighted_def_avg(players_b)
+        defense_a = avg_util(players_a, 'defense_utility')
+        defense_b = avg_util(players_b, 'defense_utility')
 
         # Форма = среднее между атакой и защитой
         form_a = (attack_a + defense_a) / 2
@@ -102,6 +110,10 @@ class FootballDataService:
         power_a = attack_a * 0.4 + defense_a * 0.3 + form_a * 0.3
         power_b = attack_b * 0.4 + defense_b * 0.3 + form_b * 0.3
 
+        # ---- Абсолютный якорь силы сборной (Elo) ----
+        power_a += team_factor(team_a) * TEAM_ANCHOR_WEIGHT
+        power_b += team_factor(team_b) * TEAM_ANCHOR_WEIGHT
+
         # ---- Бонус домашнего поля для хозяев турнира ----
         HOME_TEAMS = {"Mexico", "USA", "Canada"}
         if team_a in HOME_TEAMS:
@@ -109,9 +121,9 @@ class FootballDataService:
         if team_b in HOME_TEAMS:
             power_b += 5.0
 
-        # ---- Случайный шум (умеренный) ----
-        power_a += random.uniform(-2.0, 2.0)
-        power_b += random.uniform(-2.0, 2.0)
+        # ---- Небольшой случайный шум (не переворачивает фаворита) ----
+        power_a += random.uniform(-0.5, 0.5)
+        power_b += random.uniform(-0.5, 0.5)
 
         # ---- Ожидаемые голы (xG) ----
         lambda_a = max(0.1, power_a / 10.0)
@@ -130,13 +142,13 @@ class FootballDataService:
             "name": p['player_name'],
             "position": p['position'],
             "selection_score": round(p['match_utility'], 1),
-            "match_utility": round(p['match_utility'] * p.get('league_strength', 0.7), 1)
+            "match_utility": round(p['match_utility'] * p.get('form_factor', 1.0), 1)
         } for p in players_a]
         top_b = [{
             "name": p['player_name'],
             "position": p['position'],
             "selection_score": round(p['match_utility'], 1),
-            "match_utility": round(p['match_utility'] * p.get('league_strength', 0.7), 1)
+            "match_utility": round(p['match_utility'] * p.get('form_factor', 1.0), 1)
         } for p in players_b]
 
         return {

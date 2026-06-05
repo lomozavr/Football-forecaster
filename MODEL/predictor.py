@@ -7,7 +7,7 @@ def load_config():
     # Надежный путь к config.yaml
     current_dir = os.path.dirname(os.path.abspath(__file__))
     project_root = os.path.dirname(current_dir)
-    config_path = os.path.join(project_root, 'data', 'config.yaml')
+    config_path = os.path.join(project_root, 'DATA', 'config.yaml')
     
     with open(config_path, 'r', encoding='utf-8') as f:
         return yaml.safe_load(f)
