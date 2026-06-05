@@ -73,9 +73,9 @@ def predict_match(team_a, team_b, is_knockout=False):
     power_a = strength_a['attack'] * 0.4 + strength_a['defense'] * 0.3 + strength_a['form'] * 0.3
     power_b = strength_b['attack'] * 0.4 + strength_b['defense'] * 0.3 + strength_b['form'] * 0.3
     
-    # Случайность
-    power_a += random.uniform(-5, 5)
-    power_b += random.uniform(-5, 5)
+    # Случайность (умеренная — не переворачивает фаворита)
+    power_a += random.uniform(-2, 2)
+    power_b += random.uniform(-2, 2)
     
     # Голы
     goals_a = max(0, round(power_a / 10 + random.uniform(-0.5, 0.5)))

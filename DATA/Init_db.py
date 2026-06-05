@@ -47,7 +47,22 @@ def init_db():
             selection_score REAL NOT NULL DEFAULT 0, attack_utility REAL NOT NULL DEFAULT 0,
             defense_utility REAL NOT NULL DEFAULT 0, match_utility REAL NOT NULL DEFAULT 0,
             source_provider TEXT NOT NULL, updated_at TEXT NOT NULL,
+            club TEXT DEFAULT '',
+            market_value_eur REAL DEFAULT 0,
+            league_strength REAL DEFAULT 0.6,
+            form_factor REAL DEFAULT 1.0,
             PRIMARY KEY (team_name, player_name)
+        )
+    ''')
+    # Последние матчи игроков для расчёта формы (form_factor)
+    cursor.execute('''
+        CREATE TABLE IF NOT EXISTS player_matches (
+            team_name TEXT NOT NULL, player_name TEXT NOT NULL,
+            match_date TEXT NOT NULL, opponent TEXT,
+            opponent_strength REAL DEFAULT 0.5,
+            minutes INTEGER DEFAULT 0, rating REAL DEFAULT 0,
+            goals INTEGER DEFAULT 0, assists INTEGER DEFAULT 0,
+            PRIMARY KEY (team_name, player_name, match_date)
         )
     ''')
     
